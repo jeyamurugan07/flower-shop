@@ -1,0 +1,22 @@
+{$SITE_DOMAIN} {
+    encode gzip zstd
+    # Never send the local simulator or its webhook to the public app.
+    @mock path /api/payments/simulate /api/payments/webhook
+    respond @mock 404
+
+    # Direct HTTPS edge: only explicitly trusted network ranges may access admin.
+    @blocked_admin {
+        path /admin /admin/* /api/admin /api/admin/*
+        not remote_ip {$ADMIN_ALLOWED_CIDRS}
+    }
+    respond @blocked_admin 403
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    request_body {
+        max_size 6MB
+    }
+    reverse_proxy app:3000
+}

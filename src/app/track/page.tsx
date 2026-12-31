@@ -1,0 +1,14 @@
+"use client";
+import {useState} from "react";
+import {send,errorMessage} from "@/lib/client/api";
+import {loadReceipt,money,istDate} from "@/lib/client/cart";
+import type {TrackedOrder} from "@/lib/client/types";
+import {Notice,PageTitle} from "@/components/shop/ui";
+const steps=["PLACED","CONFIRMED","PREPARING","PACKED","OUT_FOR_DELIVERY","DELIVERED"];
+function label(s:string){return s.toLowerCase().split("_").map(v=>v[0]?.toUpperCase()+v.slice(1)).join(" ");}
+export default function TrackPage(){
+  const [token,setToken]=useState(""),[order,setOrder]=useState<TrackedOrder|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  async function lookup(value:string){setBusy(true);setError("");setOrder(null);try{setOrder(await send<TrackedOrder>("/api/orders/track","POST",{trackingToken:value.trim()}));}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
+  return <div className="container section narrow"><PageTitle eyebrow="FOLLOW YOUR FLOWERS" title="Track your order" detail="Enter the private tracking code from your order confirmation."/><section className="panel"><form onSubmit={e=>{e.preventDefault();void lookup(token);}} className="stack"><label>Tracking code<input required value={token} onChange={e=>setToken(e.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxLength={36} pattern="[0-9a-fA-F-]{36}"/></label><button className="button primary" disabled={busy}>{busy?"Checking…":"Track order →"}</button></form><button className="text-button" disabled={busy} onClick={()=>{const r=loadReceipt();if(r){setToken(r.trackingToken);void lookup(r.trackingToken);}else setError("No recent receipt in this tab. Enter your tracking code.");}}>Use most recent order in this tab</button>{error&&<Notice message={error}/>}</section>
+  {order&&<section className="panel tracking-panel"><div className="row-between"><h2>Order #{order.id}</h2><span className={"status-pill "+(order.status==="CANCELLED"?"cancelled":"")}>{label(order.status)}</span></div><dl className="receipt-details"><div><dt>Delivery</dt><dd>{istDate(order.deliveryDate)} · {order.startTime.slice(0,5)}–{order.endTime.slice(0,5)}</dd></div><div><dt>Payment</dt><dd>{order.paymentMethod} · {label(order.paymentStatus)}</dd></div><div><dt>Total</dt><dd>{money(order.totalAmount)}</dd></div></dl>{order.status==="CANCELLED"?<Notice message="This order has been cancelled."/>:<ol className="timeline">{steps.map((s,i)=>{const history=order.history?.find(h=>h.status===s),done=i<=steps.indexOf(order.status);return <li key={s} className={done?"done":""}><span className="timeline-dot">{done?"✓":""}</span><div><b>{label(s)}</b>{history&&<small>{new Date(history.at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</small>}</div></li>;})}</ol>}<button className="button ghost" disabled={busy} onClick={()=>void lookup(token)}>Refresh status</button></section>}</div>;
+}

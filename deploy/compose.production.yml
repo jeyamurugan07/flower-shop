@@ -1,0 +1,59 @@
+# Existing PostgreSQL is external to this stack. Never starts or reinitializes it.
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      PUBLIC_DEPLOYMENT: "1"
+      APP_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN}
+      DATABASE_URL: ${DATABASE_URL:?Configure existing restricted database}
+      SESSION_SECRET: ${SESSION_SECRET:?Generate SESSION_SECRET}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?Generate PAYMENT_WEBHOOK_SECRET}
+      PAYMENT_MODE: cod-only
+      PAYMENT_EXPIRY_MINUTES: "15"
+      STORAGE_DRIVER: local
+      UPLOAD_DIR: /data/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - "${UPLOADS_HOST_DIR:?Set absolute host upload directory}:/data/uploads"
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN}
+      ADMIN_ALLOWED_CIDRS: ${ADMIN_ALLOWED_CIDRS:?Set trusted admin IP or CIDR ranges}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

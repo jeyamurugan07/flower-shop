@@ -1,0 +1,12 @@
+node_modules
+.next
+build
+out
+coverage
+.git
+.env*
+*.tsbuildinfo
+*.log
+public/uploads/*
+backups
+deploy/.env*

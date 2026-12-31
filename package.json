@@ -1,0 +1,55 @@
+{
+  "name": "flower-shop",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "phase3:compile": "tsc -p tsconfig.phase3.json",
+    "test:phase3": "npm run phase3:compile && node --test build/phase3/tests/unit.test.js",
+    "db:check": "npm run phase3:compile && node --env-file-if-exists=.env build/phase3/scripts/db-check.js",
+    "test:phase3:db": "npm run phase3:compile && node --env-file-if-exists=.env --test build/phase3/tests/integration.test.js",
+    "test:phase4": "npm run phase3:compile && node --test build/phase3/tests/unit.test.js build/phase3/tests/phase4.unit.test.js",
+    "test:phase4:db": "npm run phase3:compile && node --env-file-if-exists=.env --test build/phase3/tests/phase4.integration.test.js",
+    "payments:expire": "npm run phase3:compile && node --env-file-if-exists=.env build/phase3/scripts/expire-orders.js",
+    "api:check": "node --env-file-if-exists=.env scripts/api-check.mjs",
+    "secrets:generate": "node -e \"console.log('SESSION_SECRET='+require('node:crypto').randomBytes(32).toString('hex'));console.log('PAYMENT_WEBHOOK_SECRET='+require('node:crypto').randomBytes(32).toString('hex'))\"",
+    "test:phase4:http": "node scripts/http-smoke.mjs",
+    "test:phase5": "npm run phase3:compile && node --test build/phase3/tests/unit.test.js build/phase3/tests/phase4.unit.test.js build/phase3/tests/phase5.unit.test.js",
+    "test:phase5:http": "node scripts/phase5-http-smoke.mjs",
+    "test:phase6": "npm run phase3:compile && node --test build/phase3/tests/unit.test.js build/phase3/tests/phase4.unit.test.js build/phase3/tests/phase5.unit.test.js build/phase3/tests/phase6.unit.test.js tests/phase6-backup.test.mjs",
+    "test:phase6:http": "node scripts/phase6-http-smoke.mjs",
+    "test:phase6:integration": "npm run phase3:compile && node scripts/phase6-integration.mjs",
+    "deploy:check": "npm run phase3:compile && node --env-file-if-exists=.env build/phase3/scripts/deploy-check.js",
+    "backup:create": "node --env-file-if-exists=.env scripts/backup.mjs",
+    "backup:verify": "node scripts/backup.mjs verify",
+    "release:check": "npm run test:phase6 && npm run lint && npm run typecheck && npm run build && npm run test:phase4:http && npm run test:phase5:http && npm run test:phase6:http"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "decimal.js": "10.6.0",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "postcss": "8.5.35",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

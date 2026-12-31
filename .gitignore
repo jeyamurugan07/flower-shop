@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.env*
+!.env.example
+public/uploads/*
+!public/uploads/.gitkeep
+deploy/.env*
+backups/

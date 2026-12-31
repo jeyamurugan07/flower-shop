@@ -1,0 +1,27 @@
+# Test-only database, port and project volume. No production credentials.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: flower_shop
+      POSTGRES_USER: flower_owner
+      POSTGRES_PASSWORD: phase6_disposable_owner_only
+      APP_DB_PASSWORD: phase6_disposable_app_only
+      TZ: Asia/Kolkata
+      PGTZ: Asia/Kolkata
+    ports:
+      - "127.0.0.1:55436:5432"
+    volumes:
+      - test_pgdata:/var/lib/postgresql
+      - ../db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ../db/runtime.sql:/docker-entrypoint-initdb.d/03-runtime.sql:ro
+      - ./test-marker.sql:/docker-entrypoint-initdb.d/04-marker.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U flower_owner -d flower_shop -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+volumes:
+  test_pgdata:
